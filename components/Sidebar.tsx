@@ -34,7 +34,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "acompanhar",
     label: "Acompanhar",
     items: [
-      { href: "/plano", label: "Plano de dinheiro", icon: "trend", pro: true },
+      { href: "/plano", label: "Plano de dinheiro", icon: "compass", pro: true },
       { href: "/relatorios", label: "Relatórios", icon: "bars", pro: true },
       { href: "/patrimonio", label: "Patrimônio", icon: "layers", pro: true },
     ],
@@ -43,9 +43,9 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "investir",
     label: "Investir",
     items: [
-      { href: "/investimentos", label: "Investimentos", icon: "trend" },
+      { href: "/investimentos", label: "Investimentos", icon: "sprout" },
       { href: "/simulador", label: "Simulador", icon: "calc" },
-      { href: "/financiamento", label: "Financiar imóvel", icon: "home", pro: true },
+      { href: "/financiamento", label: "Financiar imóvel", icon: "house", pro: true },
       { href: "/aprender", label: "Aprender a investir", icon: "book" },
     ],
   },
@@ -54,7 +54,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
 const MORE: Item[] = [
   { href: "/importar", label: "Importar extrato", icon: "upload", pro: true },
   { href: "/compartilhar", label: "Compartilhar", icon: "users" },
-  { href: "/planos", label: "Planos", icon: "gift" },
+  { href: "/planos", label: "Planos", icon: "crown" },
   { href: "/ajuda", label: "Ajuda e perguntas", icon: "help" },
 ];
 

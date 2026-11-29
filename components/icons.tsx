@@ -113,6 +113,31 @@ const PATHS: Record<string, ReactNode> = {
   gift: <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2.5 0-4-1-4-2.5S9.5 2.5 12 7zM12 7c2.5 0 4-1 4-2.5S14.5 2.5 12 7z" />,
   cart: <path d="M3 4h2.5l2 11h10l2-8H7M9 20h.01M17 20h.01" />,
   chat: <path d="M4 5h16v11H9l-5 4V5z" />,
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+    </>
+  ),
+  sprout: (
+    <>
+      <path d="M12 21v-9" />
+      <path d="M12 12C12 8 9 6 5 6c0 4 2 6 7 6z" />
+      <path d="M12 14c0-3 2-5 6-5 0 3-2 5-6 5z" />
+    </>
+  ),
+  house: (
+    <>
+      <path d="M3 11l9-7 9 7" />
+      <path d="M5 10v10h14V10" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
+  crown: (
+    <>
+      <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
+    </>
+  ),
   chevron: <path d="M6 9l6 6 6-6" />,
   logo: (
     <>

@@ -67,7 +67,8 @@ function Dialog({
   const accountName = acc?.name ?? "";
   const initial = acc?.initial ?? 0;
   const paid = acc?.paid ?? [];
-  const [date, setDate] = useState(today);
+  const lastPaid = paid.reduce((m, [d]) => (d > m ? d : m), today);
+  const [date, setDate] = useState(lastPaid);
   const [balance, setBalance] = useState("");
   const [debtor, setDebtor] = useState(false);
   const [categoryId, setCategoryId] = useState("");
@@ -170,6 +171,14 @@ function Dialog({
             )}
             {diff === 0 && <> · nada a ajustar</>}
           </p>
+          {lastPaid > date && (
+            <p className="rounded-xl bg-raised px-4 py-3 text-xs text-soft">
+              Há lançamentos já confirmados depois dessa data; eles serão somados ao seu saldo.{" "}
+              <button type="button" className="font-bold text-accent underline" onClick={() => setDate(lastPaid)}>
+                Usar a data do último confirmado
+              </button>
+            </p>
+          )}
 
           <label className="flex flex-col gap-1.5">
             <span className={label}>Categoria</span>

@@ -1,4 +1,5 @@
 import { isPlan, PLANS } from "@/lib/plans";
+import { grantPro } from "@/lib/proGrant";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -39,13 +40,6 @@ export async function POST(request: Request) {
     .select("id");
   if (!claimed || claimed.length === 0) return new Response("ok", { status: 200 });
 
-  const { data: cur } = await admin.from("pro_access").select("lifetime,expires_at").eq("user_id", pay.user_id).maybeSingle();
-  if (plan.days === null) {
-    await admin.from("pro_access").upsert({ user_id: pay.user_id, lifetime: true, expires_at: null, updated_at: new Date().toISOString() });
-  } else {
-    const base = cur?.expires_at && new Date(cur.expires_at).getTime() > Date.now() ? new Date(cur.expires_at).getTime() : Date.now();
-    const expires = new Date(base + plan.days * 86400000).toISOString();
-    await admin.from("pro_access").upsert({ user_id: pay.user_id, lifetime: cur?.lifetime ?? false, expires_at: expires, updated_at: new Date().toISOString() });
-  }
+  await grantPro(admin, pay.user_id, pay.plan);
   return new Response("ok", { status: 200 });
 }

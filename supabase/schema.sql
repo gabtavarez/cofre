@@ -290,3 +290,14 @@ create policy "fp select" on public.finance_profile for select using (user_id = 
 create policy "fp insert" on public.finance_profile for insert with check (user_id = (select public.data_owner()));
 create policy "fp update" on public.finance_profile for update using (user_id = (select public.data_owner())) with check (user_id = (select public.data_owner()));
 create policy "fp delete" on public.finance_profile for delete using (user_id = (select public.data_owner()));
+
+-- Chaves de Pro geradas pelo admin (acesso só pelo servidor, via service role; sem policies)
+create table if not exists public.pro_keys (
+  code text primary key,
+  plan text not null check (plan in ('30d','1y','life')),
+  note text,
+  created_at timestamptz not null default now(),
+  redeemed_by uuid references auth.users(id) on delete set null,
+  redeemed_at timestamptz
+);
+alter table public.pro_keys enable row level security;

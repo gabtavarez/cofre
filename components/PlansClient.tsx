@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { redeemProKey } from "@/lib/adminActions";
 import { PLAN_IDS, PLANS, PRO_FEATURES, type PlanId } from "@/lib/plans";
 import { brl } from "@/lib/format";
 import type { ProState } from "@/lib/pro";
@@ -25,6 +26,9 @@ export function PlansClient({ pro, configured, paid }: { pro: ProState; configur
       setBusy(null);
     }
   }
+
+  const [keyMsg, setKeyMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [keyPending, startKey] = useTransition();
 
   const status = pro.lifetime
     ? "Você tem o Pro vitalício."
@@ -75,6 +79,32 @@ export function PlansClient({ pro, configured, paid }: { pro: ProState; configur
           ))}
         </ul>
         <p className="mt-4 text-[11px] text-muted">Todo o controle financeiro do dia a dia (lançamentos, contas, metas, dívidas, Gasto sem remorso e desejos) continua grátis. Pagamento processado pelo Mercado Pago; o app não vê nem guarda dados do seu cartão.</p>
+      </section>
+      <section className="rounded-[20px] border border-line bg-surface p-5.5">
+        <h2 className="mb-3 text-base font-bold">Tenho uma chave</h2>
+        <form
+          action={(fd) => {
+            setKeyMsg(null);
+            startKey(async () => {
+              const res = await redeemProKey(fd);
+              setKeyMsg(res.ok ? { ok: true, text: "Chave aceita! O Pro foi liberado." } : { ok: false, text: res.error });
+            });
+          }}
+          className="flex flex-wrap items-center gap-3"
+        >
+          <input
+            name="code"
+            required
+            placeholder="MYM-XXXXX-XXXXX-XXXXX"
+            autoCapitalize="characters"
+            autoComplete="off"
+            className="min-h-12 min-w-64 flex-1 rounded-xl border border-edge bg-side px-3.5 font-mono text-sm font-semibold text-text outline-none focus:border-accent"
+          />
+          <button type="submit" disabled={keyPending} className="min-h-12 rounded-xl bg-accent px-6 text-sm font-extrabold text-ink hover:brightness-110 disabled:opacity-60">
+            {keyPending ? "Validando…" : "Resgatar"}
+          </button>
+        </form>
+        {keyMsg && <p className={`mt-3 text-sm font-semibold ${keyMsg.ok ? "text-income-text" : "text-expense-text"}`}>{keyMsg.text}</p>}
       </section>
     </>
   );

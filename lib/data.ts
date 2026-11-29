@@ -246,13 +246,15 @@ export async function recordAndGetSnapshots(month: string, nw: NetWorth): Promis
   }));
 }
 
-/** Sobra média por mês (receitas − despesas), olhando de 2 meses atrás até 2 meses à frente, só meses com lançamentos. */
+/** Sobra média por mês (receitas − despesas), olhando de 3 meses atrás até o mês atual (meses futuros ainda têm despesas incompletas, então só entram se não houver nada mais). Ignora “Ajuste de saldo”, que não é renda nem gasto de verdade. */
 export async function getMonthlySurplus(today: string): Promise<{ avg: number; months: number; avgIncome: number }> {
   const { shiftMonth, monthBounds } = await import("@/lib/dates");
   const cur = today.slice(0, 7);
-  const from = monthBounds(shiftMonth(cur, -2)).start;
-  const to = monthBounds(shiftMonth(cur, 2)).end;
-  const txs = await getTransactionsBetween(from, to);
+  const from = monthBounds(shiftMonth(cur, -3)).start;
+  const all = (await getTransactionsBetween(from, monthBounds(shiftMonth(cur, 2)).end)).filter((t) => t.description !== "Ajuste de saldo");
+  const pastEnd = monthBounds(cur).end;
+  const past = all.filter((t) => t.date <= pastEnd);
+  const txs = past.length > 0 ? past : all;
   const byMonth = new Map<string, number>();
   const incByMonth = new Map<string, number>();
   for (const t of txs) {

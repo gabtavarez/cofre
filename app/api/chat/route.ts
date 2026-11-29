@@ -65,19 +65,13 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(50000),
     }).catch(() => null);
 
-  let res = await call(process.env.GEMINI_MODEL || "gemini-2.5-flash");
-
-  // modelo aposentado/inexistente: descobre um modelo "flash" disponível para esta chave e tenta de novo
-  if (res && res.status === 404) {
-    const list = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key } })
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null) as { models?: { name: string; supportedGenerationMethods?: string[] }[] } | null;
-    const pick = (list?.models ?? [])
-      .filter((m) => m.supportedGenerationMethods?.includes("generateContent") && /flash/.test(m.name) && !/(lite|image|tts|live|audio|thinking|exp|preview|robotics|computer)/.test(m.name))
-      .map((m) => m.name.replace(/^models\//, ""))
-      .sort()
-      .reverse()[0];
-    if (pick) res = await call(pick);
+  // cota gratuita é por modelo: se um estiver esgotado (429) ou aposentado (404), tenta o próximo
+  const candidates = [...new Set([process.env.GEMINI_MODEL || "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"])];
+  let res: Response | null = null;
+  for (const m of candidates) {
+    res = await call(m);
+    if (!res || (res.status !== 429 && res.status !== 404)) break;
+    console.error("[assistente] modelo indisponível, tentando o próximo:", m, res.status);
   }
 
   if (!res) return Response.json({ error: "O assistente demorou demais. Tente de novo." }, { status: 504 });

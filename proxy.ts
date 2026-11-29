@@ -28,7 +28,8 @@ export async function proxy(request: NextRequest) {
   const user = data?.claims ?? null;
 
   const isLogin = request.nextUrl.pathname.startsWith("/login");
-  if (request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/api/pro/webhook") return response;
+  if (["/termos", "/privacidade"].includes(request.nextUrl.pathname)) return response;
+  if (request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/api/pro/webhook" || request.nextUrl.pathname === "/api/cron/alerts") return response;
 
   if (!user && !isLogin) {
     const url = request.nextUrl.clone();

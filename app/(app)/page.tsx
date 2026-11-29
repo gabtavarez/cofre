@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CashflowChart, CategoryDonut, MonthlyBars, type BarMonth } from "@/components/charts";
+import { AlertList } from "@/components/AlertList";
 import { MonthNav } from "@/components/MonthNav";
 import { NewTransactionButton } from "@/components/TransactionDialog";
 import {
@@ -13,6 +14,7 @@ import {
   todayISO,
 } from "@/lib/dates";
 import { getBalanceRows, getBase, getCategoryHints, getTransactionsBetween, getUpcoming } from "@/lib/data";
+import { getAlerts } from "@/lib/alertsData";
 import { getFreeBudget } from "@/lib/free";
 import { brl } from "@/lib/format";
 import { dailySeries, expenseByCategory, round2, signed, summarize } from "@/lib/finance";
@@ -31,13 +33,14 @@ export default async function Dashboard({
   const firstMonth = shiftMonth(month, -5);
 
   const isCurrentMonth = month === today.slice(0, 7);
-  const [base, txs6, balanceRows, upcoming, hints, free] = await Promise.all([
+  const [base, txs6, balanceRows, upcoming, hints, free, alerts] = await Promise.all([
     getBase(),
     getTransactionsBetween(monthBounds(firstMonth).start, end),
     getBalanceRows(end > today ? end : today),
     getUpcoming(addDays(today, 60), 5),
     getCategoryHints(),
     isCurrentMonth ? getFreeBudget(month) : Promise.resolve(null),
+    isCurrentMonth ? getAlerts() : Promise.resolve([]),
   ]);
 
   const { accounts, categories } = base;
@@ -100,6 +103,8 @@ export default async function Dashboard({
           <NewTransactionButton accounts={accounts} categories={categories} today={today} hints={hints} />
         </div>
       </header>
+
+      <AlertList alerts={alerts} compact />
 
       {accounts.length === 0 && (
         <div className="rounded-[20px] border border-dashed border-edge bg-side p-6 text-sm text-soft">

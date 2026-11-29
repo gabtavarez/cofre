@@ -6,10 +6,20 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, addMonths, todayISO } from "@/lib/dates";
 import { parseBRL, splitInstallments } from "@/lib/format";
+import { suggestCategory, type CatLite, type Rule } from "@/lib/categorize";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
+
+async function loadCategorizer(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const [{ data: cats }, { data: rules }] = await Promise.all([
+    supabase.from("categories").select("id,name,kind"),
+    supabase.from("category_rules").select("keyword,category_id"),
+  ]);
+  return (description: string, kind: "expense" | "income") =>
+    suggestCategory(description, kind, (rules ?? []) as Rule[], (cats ?? []) as CatLite[]);
+}
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
 // Quantos meses gerar para lançamentos fixos (recorrentes).
@@ -25,7 +35,7 @@ export async function createTransaction(fd: FormData): Promise<ActionResult> {
   const date = str(fd, "date");
   const repeat = str(fd, "repeat") || "none";
   const accountId = str(fd, "account_id");
-  const categoryId = str(fd, "category_id") || null;
+  let categoryId = str(fd, "category_id") || null;
   const paid = fd.get("paid") === "on";
   const amount = parseBRL(str(fd, "amount"));
   const count = Math.max(1, Math.min(120, Number(str(fd, "count")) || 1));
@@ -36,6 +46,8 @@ export async function createTransaction(fd: FormData): Promise<ActionResult> {
   if (!accountId) return fail("Escolha uma conta.");
   if (!Number.isFinite(amount) || amount <= 0) return fail("Informe um valor maior que zero.");
   if (!["none", "installment", "fixed", "yearly"].includes(repeat)) return fail("Repetição inválida.");
+
+  if (!categoryId) categoryId = (await loadCategorizer(await createClient()))(description, kind);
 
   const base = {
     kind,
@@ -551,6 +563,7 @@ export async function importTransactions(
   if (rows.length === 0) return { ok: false, error: "Nenhum lançamento selecionado." };
   if (rows.length > 2000) return { ok: false, error: "Importe no máximo 2000 lançamentos por vez." };
 
+  const categorize = await loadCategorizer(await createClient());
   const payload = [];
   for (const r of rows) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !Number.isFinite(r.amount) || r.amount === 0 || !r.externalId) {
@@ -558,7 +571,7 @@ export async function importTransactions(
     }
     payload.push({
       account_id: accountId,
-      category_id: r.categoryId || null,
+      category_id: r.categoryId || categorize(r.description, r.amount > 0 ? "income" : "expense"),
       kind: r.amount > 0 ? "income" : "expense",
       description: r.description.slice(0, 200) || "Sem descrição",
       amount: Math.abs(Math.round(r.amount * 100) / 100),
@@ -755,5 +768,68 @@ export async function saveFinanceProfile(fd: FormData): Promise<ActionResult> {
   );
   if (error) return fail(error.message);
   revalidatePath("/plano");
+  return { ok: true };
+}
+
+/* ───────────── Regras de categorização ───────────── */
+
+export async function addCategoryRule(fd: FormData): Promise<ActionResult> {
+  const keyword = str(fd, "keyword").slice(0, 60);
+  const categoryId = str(fd, "category_id");
+  if (keyword.length < 2) return fail("A palavra precisa ter pelo menos 2 letras.");
+  if (!categoryId) return fail("Escolha a categoria.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("category_rules").insert({ keyword, category_id: categoryId });
+  if (error) return fail(error.message);
+  revalidatePath("/categorias");
+  return { ok: true };
+}
+
+export async function deleteCategoryRule(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("category_rules").delete().eq("id", id);
+  if (error) return fail(error.message);
+  revalidatePath("/categorias");
+  return { ok: true };
+}
+
+/** Categoriza os lançamentos que estão sem categoria, usando as regras e os padrões conhecidos. */
+export async function categorizeExisting(): Promise<ActionResult & { updated?: number }> {
+  const supabase = await createClient();
+  const categorize = await loadCategorizer(supabase);
+  const { data: rows, error } = await supabase
+    .from("transactions")
+    .select("id,description,kind")
+    .is("category_id", null)
+    .limit(5000);
+  if (error) return fail(error.message);
+  const byCat = new Map<string, string[]>();
+  for (const r of rows ?? []) {
+    const c = categorize(r.description, r.kind as "expense" | "income");
+    if (c) byCat.set(c, [...(byCat.get(c) ?? []), r.id]);
+  }
+  let updated = 0;
+  for (const [cat, ids] of byCat) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const { error: e } = await supabase.from("transactions").update({ category_id: cat }).in("id", chunk);
+      if (e) return fail(e.message);
+      updated += chunk.length;
+    }
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, updated };
+}
+
+export async function saveAlertSettings(emailEnabled: boolean): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return fail("Sessão expirada. Entre novamente.");
+  const { data: owner } = await supabase.rpc("data_owner");
+  const { error } = await supabase
+    .from("alert_settings")
+    .upsert({ user_id: owner, email_enabled: emailEnabled, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  if (error) return fail(error.message);
+  revalidatePath("/alertas");
   return { ok: true };
 }

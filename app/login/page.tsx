@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Logo } from "@/components/Logo";
 import { signIn, signUp } from "@/lib/actions";
@@ -95,6 +96,17 @@ export default function LoginPage() {
           </svg>
           Entrar com Google
         </button>
+        <p className="text-center text-xs text-muted">
+          Ao continuar, você concorda com os{" "}
+          <Link href="/termos" className="font-bold text-accent-soft underline">
+            Termos de uso
+          </Link>{" "}
+          e a{" "}
+          <Link href="/privacidade" className="font-bold text-accent-soft underline">
+            Política de privacidade
+          </Link>
+          .
+        </p>
       </form>
     </div>
   );

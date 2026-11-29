@@ -35,6 +35,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     label: "Acompanhar",
     items: [
       { href: "/plano", label: "Plano de dinheiro", icon: "compass", pro: true },
+      { href: "/alertas", label: "Alertas", icon: "alert" },
       { href: "/relatorios", label: "Relatórios", icon: "bars", pro: true },
       { href: "/patrimonio", label: "Patrimônio", icon: "layers", pro: true },
     ],
@@ -56,6 +57,7 @@ const MORE: Item[] = [
   { href: "/compartilhar", label: "Compartilhar", icon: "users" },
   { href: "/planos", label: "Planos", icon: "crown" },
   { href: "/ajuda", label: "Ajuda e perguntas", icon: "help" },
+  { href: "/privacidade", label: "Termos e privacidade", icon: "book" },
 ];
 
 const MONTH_PAGES = ["/", "/lancamentos", "/sem-remorso", "/desejos", "/relatorios"];

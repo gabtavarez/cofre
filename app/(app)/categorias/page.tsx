@@ -1,9 +1,14 @@
 import { ActionForm, DeleteButton, Field, LimitInput, fieldCls } from "@/components/forms";
-import { createCategory, deleteCategory, setCategoryLimit } from "@/lib/actions";
+import { CategorizeButton } from "@/components/CategorizeButton";
+import { addCategoryRule, createCategory, deleteCategory, deleteCategoryRule, setCategoryLimit } from "@/lib/actions";
+import { createClient } from "@/lib/supabase/server";
 import { getBase } from "@/lib/data";
 
 export default async function Categorias() {
   const { categories } = await getBase();
+  const supabase = await createClient();
+  const { data: rules } = await supabase.from("category_rules").select("id,keyword,category_id").order("created_at");
+  const catName = new Map(categories.map((c) => [c.id, c.name]));
   const expense = categories.filter((c) => c.kind === "expense");
   const income = categories.filter((c) => c.kind === "income");
 
@@ -32,6 +37,45 @@ export default async function Categorias() {
             <input name="monthly_limit" inputMode="decimal" placeholder="opcional" className={fieldCls} />
           </Field>
         </ActionForm>
+      </section>
+
+      <section className="rounded-[20px] border border-line bg-surface p-5.5">
+        <h2 className="mb-1 text-base font-bold">Categorização automática</h2>
+        <p className="mb-4 text-xs text-muted">
+          Lançamentos sem categoria são categorizados sozinhos pela descrição (ex.: “iFood” → Alimentação, “Uber” → Transporte). Crie regras suas para o que o app não souber; as suas têm prioridade.
+        </p>
+        <ActionForm action={addCategoryRule} submitLabel="Criar regra">
+          <Field label="Quando a descrição tiver…" className="min-w-52 flex-1">
+            <input name="keyword" required maxLength={60} placeholder="Ex.: padaria do zé" className={fieldCls} />
+          </Field>
+          <Field label="Usar a categoria" className="min-w-52">
+            <select name="category_id" required defaultValue="" className={fieldCls}>
+              <option value="" disabled>
+                Escolha…
+              </option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.kind === "expense" ? "despesa" : "receita"})
+                </option>
+              ))}
+            </select>
+          </Field>
+        </ActionForm>
+        {(rules ?? []).length > 0 && (
+          <ul className="mt-4 flex flex-col gap-2 text-sm">
+            {(rules ?? []).map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 rounded-xl bg-side px-4 py-2">
+                <span>
+                  “{r.keyword}” → <b>{catName.get(r.category_id) ?? "?"}</b>
+                </span>
+                <DeleteButton action={deleteCategoryRule.bind(null, r.id)} label={`Apagar a regra ${r.keyword}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4">
+          <CategorizeButton />
+        </div>
       </section>
 
       <div className="flex flex-wrap gap-4">

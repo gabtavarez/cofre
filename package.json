@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test --experimental-strip-types lib/mortgage.test.ts lib/advisor.test.ts"
+    "test": "node --test --experimental-strip-types lib/mortgage.test.ts lib/advisor.test.ts lib/categorize.test.ts lib/alerts.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

@@ -34,6 +34,7 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "acompanhar",
     label: "Acompanhar",
     items: [
+      { href: "/plano", label: "Plano de dinheiro", icon: "trend", pro: true },
       { href: "/assistente", label: "Assistente", icon: "chat", pro: true },
       { href: "/relatorios", label: "Relatórios", icon: "bars", pro: true },
       { href: "/patrimonio", label: "Patrimônio", icon: "layers", pro: true },

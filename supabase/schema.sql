@@ -275,3 +275,18 @@ alter table public.pro_access enable row level security;
 alter table public.payments enable row level security;
 create policy "pro select" on public.pro_access for select using (user_id = (select data_owner()));
 create policy "payments select" on public.payments for select using (user_id = (select data_owner()));
+
+-- Perfil financeiro (conselheiro "Plano")
+create table if not exists public.finance_profile (
+  user_id uuid primary key default public.data_owner() references auth.users(id) on delete cascade,
+  stability text not null default 'fixa' check (stability in ('fixa','variavel')),
+  risk text not null default 'moderado' check (risk in ('conservador','moderado','arrojado')),
+  objective text not null default 'reserva' check (objective in ('reserva','dividas','metas','investir')),
+  dependents boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.finance_profile enable row level security;
+create policy "fp select" on public.finance_profile for select using (user_id = (select public.data_owner()));
+create policy "fp insert" on public.finance_profile for insert with check (user_id = (select public.data_owner()));
+create policy "fp update" on public.finance_profile for update using (user_id = (select public.data_owner())) with check (user_id = (select public.data_owner()));
+create policy "fp delete" on public.finance_profile for delete using (user_id = (select public.data_owner()));

@@ -736,3 +736,24 @@ export async function buyWish(id: string, accountId: string, categoryId: string 
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+export async function saveFinanceProfile(fd: FormData): Promise<ActionResult> {
+  const stability = str(fd, "stability");
+  const risk = str(fd, "risk");
+  const objective = str(fd, "objective");
+  if (!["fixa", "variavel"].includes(stability)) return fail("Escolha o tipo de renda.");
+  if (!["conservador", "moderado", "arrojado"].includes(risk)) return fail("Escolha o perfil de risco.");
+  if (!["reserva", "dividas", "metas", "investir"].includes(objective)) return fail("Escolha o objetivo.");
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return fail("Sessão expirada. Entre novamente.");
+  if (!(await getPro()).active) return fail(PRO_ERROR);
+  const { data: owner } = await supabase.rpc("data_owner");
+  const { error } = await supabase.from("finance_profile").upsert(
+    { user_id: owner, stability, risk, objective, dependents: str(fd, "dependents") === "yes", updated_at: new Date().toISOString() },
+    { onConflict: "user_id" },
+  );
+  if (error) return fail(error.message);
+  revalidatePath("/plano");
+  return { ok: true };
+}

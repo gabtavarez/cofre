@@ -10,7 +10,7 @@ export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
 export const isPlan = (v: unknown): v is PlanId => typeof v === "string" && v in PLANS;
 
 export const PRO_FEATURES = [
-  "Assistente de IA com os seus dados",
+  "Plano de dinheiro: divisão mensal da sua sobra",
   "Financiar imóvel: SAC × Price, ITBI, FGTS e aluguel × compra",
   "Importar extrato do banco (CSV e OFX)",
   "Compartilhar a conta com outra pessoa",

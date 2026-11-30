@@ -50,7 +50,7 @@ export function CashflowChart({ series }: { series: Series }) {
     const isReal = d <= realized.length;
     const v = isReal ? realized[d - 1] : projected[d - projectedStart];
     if (v === undefined || (!isReal && d < projectedStart)) continue;
-    hoverPts.push({ x: x(d), title: `Dia ${d}`, rows: [{ name: isReal ? "Realizado" : "Projetado", value: brl(v), y: y(v), color: "var(--color-accent)" }] });
+    hoverPts.push({ x: x(d), title: `Dia ${d}`, rows: [{ name: isReal ? "Realizado" : "Projetado", value: brl(v), y: y(v), color: "var(--color-chart)" }] });
   }
 
   const idle = (
@@ -62,7 +62,7 @@ export function CashflowChart({ series }: { series: Series }) {
             x2={x(lastRDay)}
             y1={Math.max(y(lastR) - 8, Y_TOP + 34)}
             y2={Y_BOT}
-            stroke="#3a4670"
+            stroke="var(--color-edge)"
             strokeDasharray="4 4"
           />
           <rect
@@ -84,12 +84,12 @@ export function CashflowChart({ series }: { series: Series }) {
           >
             {brl(lastR)}
           </text>
-          <circle cx={x(lastRDay)} cy={y(lastR)} r="6" fill="var(--color-accent)" stroke="var(--color-surface)" strokeWidth="3" />
+          <circle cx={x(lastRDay)} cy={y(lastR)} r="6" fill="var(--color-chart)" stroke="var(--color-surface)" strokeWidth="3" />
         </g>
       )}
       {lastP !== null && projectedPts.length > 1 && (
         <g>
-          <circle cx={x(days)} cy={y(lastP)} r="4" fill="var(--color-surface)" stroke="var(--color-accent)" strokeWidth="2" />
+          <circle cx={x(days)} cy={y(lastP)} r="4" fill="var(--color-surface)" stroke="var(--color-chart)" strokeWidth="2" />
           <text x={Math.min(x(days), W - 36)} y={y(lastP) - 12} textAnchor="middle" fill="var(--color-muted)" fontSize="11">
             {brl(lastP)}
           </text>
@@ -126,15 +126,15 @@ export function CashflowChart({ series }: { series: Series }) {
         ))}
       </g>
 
-      {area && <path d={area} fill="var(--color-accent)" fillOpacity="0.14" />}
+      {area && <path d={area} fill="var(--color-chart)" fillOpacity="0.14" />}
       {realizedPts.length > 0 && (
-        <polyline points={realizedPts.join(" ")} fill="none" stroke="var(--color-accent)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={realizedPts.join(" ")} fill="none" stroke="var(--color-chart)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       )}
       {projectedPts.length > 1 && (
         <polyline
           points={projectedPts.join(" ")}
           fill="none"
-          stroke="var(--color-accent)"
+          stroke="var(--color-chart)"
           strokeWidth="3"
           strokeDasharray="7 7"
           strokeLinejoin="round"

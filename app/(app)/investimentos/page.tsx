@@ -1,4 +1,5 @@
 import { ActionForm, DeleteButton, Field, fieldCls } from "@/components/forms";
+import { PageHelp } from "@/components/PageHelp";
 import { InlineMoney } from "@/components/InlineMoney";
 import { addInvestmentMove, createInvestment, deleteInvestment, setInvestmentValue } from "@/lib/actions";
 import { getInvestments, INVESTMENT_KIND_LABEL } from "@/lib/data";
@@ -33,6 +34,14 @@ export default async function Investimentos() {
         <span className="text-[13px] text-muted">Acompanhe o que você tem investido</span>
         <h1 className="text-3xl font-extrabold">Investimentos</h1>
       </header>
+
+      <PageHelp>
+        <p>Registre onde seu dinheiro está aplicado (CDB, Tesouro, ações…) para ver quanto rendeu.</p>
+        <ul>
+          <li><b>Aportar</b> é colocar dinheiro; <b>Resgatar</b> é tirar.</li>
+          <li>De tempos em tempos, atualize o <b>valor atual</b> (o que aparece no app do banco ou da corretora). A diferença para o que você aportou é o rendimento.</li>
+        </ul>
+      </PageHelp>
 
       <section className="flex flex-wrap gap-4">
         <div className="flex min-w-55 flex-1 flex-col gap-2.5 rounded-[20px] bg-invest-bg p-5.5">
@@ -102,7 +111,7 @@ export default async function Investimentos() {
 
       {invs.length === 0 && (
         <p className="rounded-[20px] border border-dashed border-edge bg-side p-8 text-center text-sm text-muted">
-          Nenhum investimento ainda.
+          Nenhum investimento ainda. Cadastre acima, por exemplo “CDB Nubank” ou “Tesouro Selic”, com o valor que tem aplicado hoje.
         </p>
       )}
 

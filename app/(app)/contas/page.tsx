@@ -1,4 +1,5 @@
 import { AdjustBalanceButton } from "@/components/AdjustBalanceButton";
+import { PageHelp } from "@/components/PageHelp";
 import { ActionForm, DeleteButton, Field, fieldCls } from "@/components/forms";
 import { createAccount, deleteAccount } from "@/lib/actions";
 import { getBalanceRows, getBase } from "@/lib/data";
@@ -27,11 +28,23 @@ export default async function Contas() {
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-extrabold tracking-tight">Contas</h1>
+        <div className="flex flex-col gap-1">
+          <span className="text-[13px] text-muted">Bancos, carteiras e dinheiro em espécie</span>
+          <h1 className="text-3xl font-extrabold tracking-tight">Contas</h1>
+        </div>
         <span className="text-sm text-muted">
           Total <b className="text-text">{brl(total)}</b>
         </span>
       </header>
+
+      <PageHelp>
+        <p>Cadastre cada lugar onde você tem dinheiro: banco, carteira digital, dinheiro em espécie.</p>
+        <ul>
+          <li>Ao criar, informe o <b>saldo de hoje</b>. Daí em diante o app soma e subtrai os lançamentos confirmados.</li>
+          <li>O saldo mostrado considera só o que já foi <b>pago ou recebido</b>; o que está agendado entra na previsão.</li>
+          <li>Se o valor não bater com o do banco, use <b>Ajustar saldo</b>: o app cria um lançamento com a diferença.</li>
+        </ul>
+      </PageHelp>
 
       <section className="rounded-[20px] border border-line bg-surface p-5.5">
         <h2 className="mb-4 text-base font-bold">Nova conta</h2>
@@ -58,7 +71,7 @@ export default async function Contas() {
       </section>
 
       <section className="overflow-hidden rounded-[20px] border border-line bg-surface">
-        {accounts.length === 0 && <p className="px-5 py-10 text-center text-sm text-muted">Nenhuma conta ainda.</p>}
+        {accounts.length === 0 && <p className="px-5 py-10 text-center text-sm text-muted">Nenhuma conta ainda. Comece pelo banco que você mais usa, com o saldo que aparece nele hoje.</p>}
         {accounts.map((a, i) => (
           <div key={a.id} className={`flex items-center gap-4 px-5 py-3.5 ${i > 0 ? "border-t border-line" : ""}`}>
             <span className="flex size-10 items-center justify-center rounded-xl bg-edge font-extrabold text-accent-soft">

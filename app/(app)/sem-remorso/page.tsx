@@ -1,4 +1,5 @@
 import { FreeSettings } from "@/components/FreeSettings";
+import { PageHelp } from "@/components/PageHelp";
 import { MonthNav } from "@/components/MonthNav";
 import { daysInMonth, monthBounds, parseISO, resolveMonth, todayISO } from "@/lib/dates";
 import { round2 } from "@/lib/finance";
@@ -57,6 +58,15 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
         </div>
         <MonthNav month={month} basePath="/sem-remorso" />
       </header>
+
+      <PageHelp>
+        <p>Mostra quanto você pode gastar à vontade no mês, sem atrapalhar contas e poupança.</p>
+        <ul>
+          <li>A conta é: <b>receitas do mês + saldo que sobrou</b>, menos as <b>contas do mês</b>, menos a <b>poupança</b> e o <b>colchão</b> (percentuais que você escolhe).</li>
+          <li>O que sobra é a sua <b>verba livre</b>. Gastos nas categorias marcadas como “livres” saem dela.</li>
+          <li>Comece com 10% a 20% de poupança e 5% de colchão e ajuste com o tempo.</li>
+        </ul>
+      </PageHelp>
 
       <section className={`flex flex-col gap-3 rounded-[20px] p-6 ${palette}`}>
         <span className="text-[13px] font-bold">{headline}</span>

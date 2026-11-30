@@ -6,16 +6,17 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/Logo";
 import { PrivacyToggle } from "@/components/PrivacyToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { signOut } from "@/lib/actions";
 import { getSelectedMonth, subscribeMonth } from "@/lib/monthStore";
 
 type IconName = Parameters<typeof Icon>[0]["name"];
-type Item = { href: string; label: string; icon: IconName; pro?: boolean };
+type Item = { href: string; label: string; icon: IconName; pro?: boolean; hint?: string };
 
 const TOP: Item[] = [
-  { href: "/", label: "Visão geral", icon: "home" },
-  { href: "/lancamentos", label: "Lançamentos", icon: "list" },
-  { href: "/contas", label: "Contas", icon: "wallet" },
+  { href: "/", label: "Visão geral", icon: "home", hint: "Resumo do mês: saldo, entradas e saídas" },
+  { href: "/lancamentos", label: "Lançamentos", icon: "list", hint: "Tudo o que entrou e saiu, dia a dia" },
+  { href: "/contas", label: "Contas", icon: "wallet", hint: "Seus bancos e carteiras, com o saldo de cada um" },
 ];
 
 const GROUPS: { id: string; label: string; items: Item[] }[] = [
@@ -23,38 +24,38 @@ const GROUPS: { id: string; label: string; items: Item[] }[] = [
     id: "planejar",
     label: "Planejar",
     items: [
-      { href: "/sem-remorso", label: "Gasto sem remorso", icon: "tag" },
-      { href: "/desejos", label: "Lista de desejos", icon: "gift" },
-      { href: "/categorias", label: "Categorias e limites", icon: "pie" },
-      { href: "/metas", label: "Metas", icon: "target" },
-      { href: "/dividas", label: "Dívidas", icon: "debt" },
+      { href: "/sem-remorso", label: "Gasto sem remorso", icon: "tag", hint: "Quanto dá para gastar livre, sem culpa" },
+      { href: "/desejos", label: "Lista de desejos", icon: "gift", hint: "Coisas que quer comprar e quanto custam" },
+      { href: "/categorias", label: "Categorias e limites", icon: "pie", hint: "Organize os gastos e defina tetos por mês" },
+      { href: "/metas", label: "Metas", icon: "target", hint: "Objetivos para juntar dinheiro, com prazo" },
+      { href: "/dividas", label: "Dívidas", icon: "debt", hint: "Empréstimos e parcelamentos, e quanto falta" },
     ],
   },
   {
     id: "acompanhar",
     label: "Acompanhar",
     items: [
-      { href: "/plano", label: "Plano de dinheiro", icon: "compass", pro: true },
-      { href: "/alertas", label: "Alertas", icon: "alert" },
-      { href: "/relatorios", label: "Relatórios", icon: "bars", pro: true },
-      { href: "/patrimonio", label: "Patrimônio", icon: "layers", pro: true },
+      { href: "/plano", label: "Plano de dinheiro", icon: "compass", pro: true, hint: "Para onde mandar o que sobra todo mês" },
+      { href: "/alertas", label: "Alertas", icon: "alert", hint: "Contas vencendo, limites e saldo negativo" },
+      { href: "/relatorios", label: "Relatórios", icon: "bars", pro: true, hint: "Gráficos para comparar meses e categorias" },
+      { href: "/patrimonio", label: "Patrimônio", icon: "layers", pro: true, hint: "Tudo o que você tem menos o que deve" },
     ],
   },
   {
     id: "investir",
     label: "Investir",
     items: [
-      { href: "/investimentos", label: "Investimentos", icon: "sprout" },
-      { href: "/simulador", label: "Simulador", icon: "calc" },
-      { href: "/financiamento", label: "Financiar imóvel", icon: "house", pro: true },
-      { href: "/aprender", label: "Aprender a investir", icon: "book" },
+      { href: "/investimentos", label: "Investimentos", icon: "sprout", hint: "Onde seu dinheiro está aplicado" },
+      { href: "/simulador", label: "Simulador", icon: "calc", hint: "Veja quanto um valor rende com o tempo" },
+      { href: "/financiamento", label: "Financiar imóvel", icon: "house", pro: true, hint: "Compare SAC e Price e aluguel x compra" },
+      { href: "/aprender", label: "Aprender a investir", icon: "book", hint: "Lições curtas, do zero" },
     ],
   },
 ];
 
 const MORE: Item[] = [
-  { href: "/importar", label: "Importar extrato", icon: "upload", pro: true },
-  { href: "/compartilhar", label: "Compartilhar", icon: "users" },
+  { href: "/importar", label: "Importar extrato", icon: "upload", pro: true, hint: "Traga o extrato do banco em vez de digitar" },
+  { href: "/compartilhar", label: "Compartilhar", icon: "users", hint: "Use a mesma conta com outra pessoa" },
   { href: "/planos", label: "Planos", icon: "crown" },
   { href: "/ajuda", label: "Ajuda e perguntas", icon: "help" },
   { href: "/privacidade", label: "Termos e privacidade", icon: "book" },
@@ -68,25 +69,33 @@ const useMonthHref = () => {
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
-function NavLink({ item, pathname, small }: { item: Item; pathname: string; small?: boolean }) {
+function NavLink({ item, pathname, small, showHint }: { item: Item; pathname: string; small?: boolean; showHint?: boolean }) {
   const active = isActive(pathname, item.href);
   const withMonth = useMonthHref();
   return (
     <Link
       href={withMonth(item.href)}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-3 rounded-xl px-3.5 whitespace-nowrap ${small ? "min-h-10 text-[13px]" : "min-h-11 text-sm"} ${
+      title={item.hint}
+      className={`flex items-center gap-3 rounded-xl px-3.5 ${showHint && item.hint ? "py-2" : "whitespace-nowrap"} ${small ? "min-h-10 text-[13px]" : "min-h-11 text-sm"} ${
         active ? "bg-accent font-extrabold text-ink" : "font-semibold text-muted hover:bg-surface hover:text-text"
       }`}
     >
       <Icon name={item.icon} size={small ? 18 : 20} />
-      {item.label}
+      {showHint && item.hint ? (
+        <span className="flex min-w-0 flex-col">
+          <span>{item.label}</span>
+          <span className={`text-xs font-medium ${active ? "text-ink/70" : "text-muted"}`}>{item.hint}</span>
+        </span>
+      ) : (
+        item.label
+      )}
       {item.pro && <span className="ml-auto rounded-md bg-accent-bg px-1.5 py-0.5 text-[10px] font-extrabold text-accent-soft">PRO</span>}
     </Link>
   );
 }
 
-function Groups({ pathname, collapsible }: { pathname: string; collapsible: boolean }) {
+function Groups({ pathname, collapsible, showHint }: { pathname: string; collapsible: boolean; showHint?: boolean }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   return (
     <>
@@ -111,7 +120,7 @@ function Groups({ pathname, collapsible }: { pathname: string; collapsible: bool
             <div className={`grid transition-[grid-template-rows] duration-300 ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
               <div className="flex flex-col gap-0.5 overflow-hidden">
                 {g.items.map((i) => (
-                  <NavLink key={i.href} item={i} pathname={pathname} />
+                  <NavLink key={i.href} item={i} pathname={pathname} showHint={showHint} />
                 ))}
               </div>
             </div>
@@ -140,9 +149,12 @@ export function Sidebar({ email }: { email: string }) {
   return (
     <>
       {/* Celular: barra de topo + abas inferiores + menu completo */}
-      <header className="flex items-center justify-between border-b border-line bg-side px-4 py-3 md:hidden">
+      <header className="flex items-center justify-between border-b border-line bg-side px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 md:hidden">
         <Logo />
-        <PrivacyToggle />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <PrivacyToggle />
+        </div>
       </header>
 
       <nav
@@ -176,7 +188,7 @@ export function Sidebar({ email }: { email: string }) {
 
       {sheet && (
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="anim-backdrop absolute inset-0 bg-[#050810]/80" onClick={() => setSheet(false)} />
+          <div className="anim-backdrop absolute inset-0 bg-black/60" onClick={() => setSheet(false)} />
           <div className="anim-pop absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col gap-3 overflow-y-auto rounded-t-3xl border-t border-edge bg-side px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <div className="flex items-center justify-between px-2">
               <span className="truncate text-xs text-muted">{email}</span>
@@ -189,10 +201,10 @@ export function Sidebar({ email }: { email: string }) {
                 <Icon name="close" />
               </button>
             </div>
-            <Groups pathname={pathname} collapsible={false} />
+            <Groups pathname={pathname} collapsible={false} showHint />
             <div className="flex flex-col gap-0.5 border-t border-line pt-3">
               {MORE.map((i) => (
-                <NavLink key={i.href} item={i} pathname={pathname} />
+                <NavLink key={i.href} item={i} pathname={pathname} showHint />
               ))}
               <form action={signOut}>
                 <button
@@ -212,7 +224,10 @@ export function Sidebar({ email }: { email: string }) {
       <aside className="hidden w-62 shrink-0 flex-col gap-5 border-r border-line bg-side px-5 py-7 md:sticky md:top-0 md:flex md:h-screen">
         <div className="flex items-center justify-between px-2">
           <Logo />
-          <PrivacyToggle />
+          <div className="flex items-center">
+            <ThemeToggle />
+            <PrivacyToggle />
+          </div>
         </div>
 
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1" aria-label="Navegação principal">

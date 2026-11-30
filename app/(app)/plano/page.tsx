@@ -1,4 +1,5 @@
 import { ProfileForm } from "@/components/ProfileForm";
+import { PageHelp } from "@/components/PageHelp";
 import { proGate } from "@/components/ProGate";
 import { DEFAULT_PROFILE, buildPlan, type Profile } from "@/lib/advisor";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +47,15 @@ export default async function Plano() {
         <span className="text-[13px] text-muted">Para onde o seu dinheiro deve ir, em ordem de prioridade</span>
         <h1 className="text-3xl font-extrabold">Plano de dinheiro</h1>
       </header>
+
+      <PageHelp>
+        <p>Uma sugestão de para onde mandar o dinheiro que sobra todo mês, na ordem que mais ajuda.</p>
+        <ul>
+          <li>Responda as 4 perguntas do perfil. O app cruza com suas receitas, despesas, metas e dívidas.</li>
+          <li>A ordem é: <b>dívidas caras</b> (juros altos), <b>reserva de emergência</b>, <b>metas</b> e, por fim, <b>investir</b>.</li>
+          <li>Reserva de emergência é um dinheiro guardado para imprevistos, como 3 a 6 meses das suas despesas básicas.</li>
+        </ul>
+      </PageHelp>
 
       <section className="rounded-[20px] border border-line bg-surface p-5.5">
         <h2 className="mb-1 text-base font-bold">Seu perfil</h2>

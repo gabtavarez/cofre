@@ -1,4 +1,5 @@
 import { getNetWorth, recordAndGetSnapshots } from "@/lib/data";
+import { PageHelp } from "@/components/PageHelp";
 import { proGate } from "@/components/ProGate";
 import { monthLabel, todayISO } from "@/lib/dates";
 import { ChartHover } from "@/components/ChartHover";
@@ -33,6 +34,11 @@ export default async function Patrimonio() {
         <span className="text-[13px] text-muted">O que você tem menos o que deve</span>
         <h1 className="text-3xl font-extrabold">Patrimônio líquido</h1>
       </header>
+
+      <PageHelp>
+        <p>Patrimônio líquido é o tamanho real da sua riqueza: <b>tudo o que você tem</b> (contas e investimentos) <b>menos o que deve</b> (dívidas).</p>
+        <p>Acompanhar esse número mês a mês mostra se você está avançando, mesmo quando o saldo da conta oscila.</p>
+      </PageHelp>
 
       <section className="flex flex-wrap gap-4">
         <div className="flex min-w-55 flex-[1.4_1_0] flex-col gap-2.5 rounded-[20px] bg-accent p-5.5 text-ink">

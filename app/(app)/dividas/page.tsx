@@ -1,4 +1,5 @@
 import { ActionForm, DeleteButton, Field, fieldCls } from "@/components/forms";
+import { PageHelp } from "@/components/PageHelp";
 import { InlineMoney } from "@/components/InlineMoney";
 import { createDebt, deleteDebt, payDebt, setDebtBalance } from "@/lib/actions";
 import { getDebts } from "@/lib/data";
@@ -30,6 +31,14 @@ export default async function Dividas() {
         <span className="text-[13px] text-muted">Saiba quanto deve e quando termina</span>
         <h1 className="text-3xl font-extrabold">Dívidas e empréstimos</h1>
       </header>
+
+      <PageHelp>
+        <p>Registre empréstimos, financiamentos e parcelamentos para saber quanto deve e quando termina.</p>
+        <ul>
+          <li>Informe o <b>saldo devedor</b> de hoje, os <b>juros ao mês</b> e a <b>parcela</b>. O app calcula o prazo e os juros que ainda vai pagar.</li>
+          <li>Se tiver mais de uma, pague o mínimo de todas e coloque o dinheiro extra na de <b>maior juros</b> primeiro.</li>
+        </ul>
+      </PageHelp>
 
       <section className="flex flex-wrap gap-4">
         <div className="flex min-w-55 flex-1 flex-col gap-2.5 rounded-[20px] border border-line bg-surface p-5.5">

@@ -1,4 +1,5 @@
 import { ActionForm, DeleteButton, Field, LimitInput, fieldCls } from "@/components/forms";
+import { PageHelp } from "@/components/PageHelp";
 import { CategorizeButton } from "@/components/CategorizeButton";
 import { addCategoryRule, createCategory, deleteCategory, deleteCategoryRule, setCategoryLimit } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +21,14 @@ export default async function Categorias() {
           O limite mensal de cada categoria de despesa aparece na visão geral. Deixe vazio para não limitar.
         </p>
       </header>
+
+      <PageHelp>
+        <p>Categorias agrupam os gastos (Mercado, Transporte, Lazer…) para você ver para onde vai o dinheiro.</p>
+        <ul>
+          <li><b>Limite mensal</b>: um teto opcional por categoria. Você vê a barra na Visão geral e recebe um alerta perto de estourar.</li>
+          <li><b>Categorização automática</b>: lançamentos sem categoria são classificados pela descrição. Crie regras suas para o que o app não reconhecer.</li>
+        </ul>
+      </PageHelp>
 
       <section className="rounded-[20px] border border-line bg-surface p-5.5">
         <h2 className="mb-4 text-base font-bold">Nova categoria</h2>

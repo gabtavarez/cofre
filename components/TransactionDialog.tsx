@@ -12,42 +12,6 @@ const field =
   "min-h-12 w-full rounded-xl border border-edge bg-side px-3.5 text-sm font-semibold text-text outline-none focus:border-accent";
 const label = "text-xs font-bold text-muted";
 
-export function NewTransactionButton({
-  accounts,
-  categories,
-  today,
-  hints,
-}: {
-  accounts: Account[];
-  categories: Category[];
-  today: string;
-  hints?: Record<string, string>;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[14px] bg-accent px-5.5 text-sm font-extrabold text-ink hover:brightness-110"
-      >
-        <Icon name="plus" size={18} stroke={2.6} />
-        Novo lançamento
-      </button>
-      {open && (
-        <TransactionDialog
-          accounts={accounts}
-          categories={categories}
-          today={today}
-          hints={hints}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
-  );
-}
-
 export type EditTarget = {
   id: string;
   kind: Kind;
@@ -126,7 +90,7 @@ export function TransactionDialog({
         action={submit}
         role="dialog"
         aria-label={edit ? "Editar lançamento" : "Novo lançamento"}
-        className="w-full max-w-165 rounded-3xl border border-edge bg-[#141b30] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
+        className="w-full max-w-165 rounded-3xl border border-edge bg-surface shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
       >
         <div className="flex items-center justify-between px-7 pt-5.5">
           <div className="flex gap-1 rounded-[14px] border border-line bg-side p-1">
@@ -242,6 +206,10 @@ export function TransactionDialog({
                 </label>
               )}
             </div>
+            {repeat === "none" && <p className="text-xs text-muted">Acontece uma vez só, na data escolhida.</p>}
+            {repeat === "installment" && (
+              <p className="text-xs text-muted">Informe o valor total: o app divide pelas parcelas e lança uma por mês.</p>
+            )}
             {repeat === "yearly" && (
               <p className="text-xs text-muted">Repete todo ano, na mesma data, pelos próximos 5 anos. Ex.: 13º em novembro e outro em dezembro.</p>
             )}
@@ -322,7 +290,7 @@ export function TransactionDialog({
           )}
         </div>
 
-        <div className="mt-2 flex items-center justify-end gap-2 rounded-b-3xl border-t border-line bg-[#101627] px-7 py-4">
+        <div className="mt-2 flex items-center justify-end gap-2 rounded-b-3xl border-t border-line bg-side px-7 py-4">
           <button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4.5 text-sm font-bold text-muted hover:text-text">
             Cancelar
           </button>

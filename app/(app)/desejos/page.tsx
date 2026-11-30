@@ -1,4 +1,5 @@
 import { MonthNav } from "@/components/MonthNav";
+import { PageHelp } from "@/components/PageHelp";
 import { WishNotes } from "@/components/WishNotes";
 import { WishlistClient, type Wish } from "@/components/WishlistClient";
 import { getBase } from "@/lib/data";
@@ -43,6 +44,11 @@ export default async function Desejos({ searchParams }: { searchParams: Promise<
         </div>
         <MonthNav month={month} basePath="/desejos" />
       </header>
+
+      <PageHelp>
+        <p>Anote o que quer comprar e quanto custa. O app compara com a sua verba livre do mês (Gasto sem remorso) para mostrar o que cabe agora.</p>
+        <p>Quando comprar, use <b>Comprei</b>: o item vira um lançamento de despesa automaticamente.</p>
+      </PageHelp>
       <WishlistClient
         wishes={wishes}
         today={today}

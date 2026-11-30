@@ -10,7 +10,7 @@ export function AlertList({ alerts, compact = false }: { alerts: Alert[]; compac
         <li key={a.id}>
           <Link
             href={a.href}
-            className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm font-semibold ${a.level === "danger" ? "bg-expense-bg text-expense-text" : "bg-[#3a2f12] text-[#ffc857]"}`}
+            className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm font-semibold ${a.level === "danger" ? "bg-expense-bg text-expense-text" : "bg-warn-bg text-warn-text"}`}
           >
             <span aria-hidden className="mt-0.5">{a.level === "danger" ? "●" : "▲"}</span>
             <span>{a.text}</span>

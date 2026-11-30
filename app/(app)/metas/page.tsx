@@ -1,4 +1,5 @@
 import { ActionForm, DeleteButton, Field, fieldCls } from "@/components/forms";
+import { PageHelp } from "@/components/PageHelp";
 import { InlineMoney } from "@/components/InlineMoney";
 import { addGoalMove, createGoal, deleteGoal } from "@/lib/actions";
 import { getGoals, getInvestments, getMonthlySurplus } from "@/lib/data";
@@ -15,6 +16,14 @@ export default async function Metas() {
         <span className="text-[13px] text-muted">Guarde dinheiro com um destino</span>
         <h1 className="text-3xl font-extrabold">Metas</h1>
       </header>
+
+      <PageHelp>
+        <p>Uma meta é um objetivo com valor e, se quiser, data: viagem, reserva, celular novo.</p>
+        <ul>
+          <li>Use <b>Guardar</b> sempre que separar dinheiro para ela, e <b>Retirar</b> se precisar usar.</li>
+          <li>Com data definida, o app diz quanto guardar por mês. Sem data, ele estima o prazo pelo que sobra no seu mês.</li>
+        </ul>
+      </PageHelp>
 
       <p className="rounded-xl bg-side px-4 py-3 text-xs text-muted">
         {surplus.avg > 0 ? (

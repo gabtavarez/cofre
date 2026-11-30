@@ -107,7 +107,7 @@ function Dialog({
         action={submit}
         role="dialog"
         aria-label={`Ajustar saldo: ${accountName}`}
-        className="w-full max-w-120 rounded-3xl border border-edge bg-[#141b30] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
+        className="w-full max-w-120 rounded-3xl border border-edge bg-surface shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
       >
         <div className="flex items-center justify-between px-7 pt-6">
           <h2 className="text-lg font-bold">Ajustar saldo: {accountName}</h2>
@@ -151,11 +151,11 @@ function Dialog({
             <div className="flex min-h-12 items-center gap-5 text-sm font-semibold text-soft">
               <label className="flex cursor-pointer items-center gap-2">
                 <input type="radio" checked={!debtor} onChange={() => setDebtor(false)} className="size-4 accent-[#c8f169]" />
-                Credor
+                Positivo
               </label>
               <label className="flex cursor-pointer items-center gap-2">
                 <input type="radio" checked={debtor} onChange={() => setDebtor(true)} className="size-4 accent-[#c8f169]" />
-                Devedor
+                Negativo (no vermelho)
               </label>
             </div>
           </div>
@@ -199,7 +199,7 @@ function Dialog({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 rounded-b-3xl border-t border-line bg-[#101627] px-7 py-4">
+        <div className="flex items-center justify-end gap-2 rounded-b-3xl border-t border-line bg-side px-7 py-4">
           <button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl px-4.5 text-sm font-bold text-muted hover:text-text">
             Cancelar
           </button>

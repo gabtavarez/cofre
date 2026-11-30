@@ -3,7 +3,8 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { deleteTransaction, setPaid } from "@/lib/actions";
-import { TransactionDialog, type EditTarget } from "@/components/TransactionDialog";
+import { TransactionDialog } from "@/components/LazyTransactionDialog";
+import type { EditTarget } from "@/components/TransactionDialog";
 import { brl } from "@/lib/format";
 import type { Account, Category } from "@/lib/types";
 
@@ -70,43 +71,55 @@ export function TxRow({
     });
   }
 
+  const signedAmount = `${t.kind === "income" ? "+" : "−"}${brl(t.amount).replace("−", "")}`;
+  const amountColor = t.kind === "income" ? "text-income-text" : "text-expense-text";
+
   return (
     <div className={`row-hover border-t border-line transition-all duration-300 ${removing ? "scale-[0.98] opacity-40" : ""}`}>
-      <div className="flex min-h-14 items-center gap-4 px-5">
+      <div className="flex min-h-16 items-center gap-2 px-3 sm:gap-4 sm:px-5">
         <button
           type="button"
           onClick={toggle}
           title={`${statusLabel} · ${actionLabel}`}
           aria-label={`${statusLabel}. ${actionLabel}`}
-          className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-raised ${statusColor}`}
+          className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-raised sm:size-9 ${statusColor}`}
         >
           <Icon name={status === "paid" ? "check" : status === "late" ? "alert" : "clock"} size={22} stroke={2} />
         </button>
-        <span className="w-11 shrink-0 text-[13px] font-semibold text-muted">{t.date}</span>
-        <span className="flex min-w-0 flex-1 items-center gap-2.5">
-          <b className="truncate text-sm">{t.description}</b>
-          {t.tag && (
-            <span className="shrink-0 rounded-full bg-accent-bg px-2.5 py-0.5 text-[11px] font-bold text-accent-soft">
-              {t.tag}
-            </span>
-          )}
-        </span>
+        <span className="hidden w-11 shrink-0 text-[13px] font-semibold text-muted sm:block">{t.date}</span>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`Editar ${t.description}`}
+          className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 py-2 text-left"
+        >
+          <span className="flex w-full min-w-0 items-center gap-2.5">
+            <b className="truncate text-sm">{t.description}</b>
+            {t.tag && (
+              <span className="hidden shrink-0 rounded-full bg-accent-bg px-2.5 py-0.5 text-[11px] font-bold text-accent-soft sm:inline">
+                {t.tag}
+              </span>
+            )}
+          </span>
+          <span className="flex w-full min-w-0 items-center gap-1.5 truncate text-xs text-muted sm:hidden">
+            <span>{t.date}</span>
+            {t.category && <span className="truncate">· {t.category}</span>}
+            {t.tag && <span className="shrink-0 font-bold text-accent-soft">· {t.tag}</span>}
+          </span>
+        </button>
         <span className="hidden w-36 shrink-0 md:block">
           {t.category && (
             <span className="rounded-full bg-raised px-3 py-1.5 text-xs font-semibold text-soft">{t.category}</span>
           )}
         </span>
         <span className="hidden w-24 shrink-0 truncate text-[13px] text-muted lg:block">{t.account}</span>
-        <b className={`w-28 shrink-0 text-right text-sm ${t.kind === "income" ? "text-income-text" : "text-expense-text"}`}>
-          {t.kind === "income" ? "+" : "−"}
-          {brl(t.amount).replace("−", "")}
-        </b>
+        <b className={`shrink-0 text-right text-sm tabular-nums sm:w-28 ${amountColor}`}>{signedAmount}</b>
         <button
           type="button"
           onClick={() => setEditing(true)}
           aria-label="Editar lançamento"
           title="Editar"
-          className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-text"
+          className="hidden size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-text sm:flex"
         >
           <Icon name="edit" size={18} />
         </button>
@@ -114,7 +127,8 @@ export function TxRow({
           type="button"
           onClick={() => setConfirming((v) => !v)}
           aria-label="Apagar lançamento"
-          className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-expense-text"
+          title="Apagar"
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-expense-text sm:size-9"
         >
           <Icon name="trash" size={18} />
         </button>

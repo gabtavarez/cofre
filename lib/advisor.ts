@@ -22,6 +22,8 @@ export type AdvisorInput = {
   liquid: number; // dinheiro em contas + renda fixa/tesouro (o que serve de reserva)
   debts: { name: string; balance: number; rate: number; payment: number }[]; // rate = % a.m.
   goals: { name: string; target: number; saved: number; date: string | null }[];
+  yearlyIncome?: number; // 13º e outras receitas anuais dos próximos 12 meses (fora da média do mês)
+  monthsOfData?: number; // quantos meses de histórico entraram na média
 };
 
 export type Bucket = { key: "dividas" | "reserva" | "metas" | "investir"; label: string; amount: number; why: string };
@@ -37,6 +39,7 @@ export type Plan = {
   goalNeeds: { name: string; need: number; monthly: number; months: number | null; late: boolean }[];
   insights: string[];
   investHint: string;
+  extra: { amount: number; use: string } | null; // sugestão para o 13º / receitas anuais
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -148,6 +151,8 @@ export function buildPlan(inp: AdvisorInput): Plan {
   else if (savingsRate >= 20) insights.push(`Você guarda ${savingsRate.toLocaleString("pt-BR")}% da renda, acima dos 20% de referência. Bom ritmo.`);
   else insights.push(`Você guarda ${savingsRate.toLocaleString("pt-BR")}% da renda. Falta pouco para os 20% de referência.`);
   if (income > 0 && inp.essentials / income > 0.6) insights.push(`Despesas fora do lazer consomem ${Math.round((inp.essentials / income) * 100)}% da renda (o ideal é até ~60%). Revise contratos e assinaturas.`);
+  if (inp.monthsOfData !== undefined && inp.monthsOfData > 0 && inp.monthsOfData < 3)
+    insights.push(`A média usa só ${inp.monthsOfData} ${inp.monthsOfData === 1 ? "mês" : "meses"} de histórico. Fica mais precisa conforme você lança os gastos do dia a dia.`);
   if (p.stability === "variavel") insights.push("Renda variável: guarde mais nos meses bons e mantenha reserva maior (6 meses).");
   const late = goalNeeds.filter((g) => g.late);
   if (late.length) insights.push(`Meta(s) com prazo vencido: ${late.map((g) => g.name).join(", ")}. Ajuste a data para o plano refletir a realidade.`);
@@ -161,5 +166,22 @@ export function buildPlan(inp: AdvisorInput): Plan {
         ? "Perfil arrojado: após a reserva, parte do aporte pode ir para renda variável diversificada (fundos de índice, FIIs) com horizonte de 5+ anos, mantendo o resto em renda fixa."
         : "Perfil moderado: base em renda fixa (Tesouro, CDB) e uma fatia menor em renda variável diversificada para prazos acima de 5 anos.";
 
-  return { capacity, savingsRate, reserveMonths, reserveTarget, reserveGap, reserveEta, buckets, debtOrder, goalNeeds, insights, investHint };
+  // 13º e afins: não entram na conta do mês; sugerimos um destino único, pela mesma ordem de prioridade
+  const yearlyIncome = Math.max(0, r2(inp.yearlyIncome ?? 0));
+  let extra: Plan["extra"] = null;
+  if (yearlyIncome > 0) {
+    const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const use = debtNeed > 0
+      ? `Use para quitar ${debtOrder[0]?.name ?? "a dívida mais cara"}: livrar-se de juros altos é o melhor “rendimento”.`
+      : reserveGap > 0
+        ? yearlyIncome >= reserveGap
+          ? `${fmt(reserveGap)} completam a reserva de emergência de uma vez; o resto (${fmt(r2(yearlyIncome - reserveGap))}) pode ir para metas ou investimentos.`
+          : `Coloque tudo na reserva de emergência: dos ${fmt(reserveGap)} que faltam, ficariam só ${fmt(r2(reserveGap - yearlyIncome))}.`
+        : goalNeeds.length
+          ? `Reforce as metas (${goalNeeds.slice(0, 2).map((g) => g.name).join(", ")}) e invista o que sobrar.`
+          : "Reserva em dia e sem dívidas caras: invista, e separe uma parte para algo que você queira.";
+    extra = { amount: yearlyIncome, use };
+  }
+
+  return { capacity, savingsRate, reserveMonths, reserveTarget, reserveGap, reserveEta, buckets, debtOrder, goalNeeds, insights, investHint, extra };
 }

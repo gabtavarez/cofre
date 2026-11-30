@@ -10,6 +10,7 @@ export type FreeBudget = {
   income: number;
   opening: number; // saldo que já havia antes do mês
   committed: number;
+  essentials: number; // compromissos de um mês normal: sem "Ajuste de saldo" e sem contas anuais
   save: number;
   buffer: number;
   configured: boolean;
@@ -51,6 +52,9 @@ export async function getFreeBudget(month: string): Promise<FreeBudget> {
   const income = txs.filter((t) => t.kind === "income").reduce((s, t) => s + t.amount, 0);
   const expenses = txs.filter((t) => t.kind === "expense");
   const committed = expenses.filter((t) => !t.category_id || !free.has(t.category_id)).reduce((s, t) => s + t.amount, 0);
+  const essentials = expenses
+    .filter((t) => (!t.category_id || !free.has(t.category_id)) && t.description !== "Ajuste de saldo" && t.repeat !== "yearly")
+    .reduce((s, t) => s + t.amount, 0);
   const spentFree = expenses.filter((t) => t.category_id && free.has(t.category_id)).reduce((s, t) => s + t.amount, 0);
   // Poupança e colchão = % só das receitas do mês; o saldo anterior entra como dinheiro disponível.
   const save = round2((income * savingsPct) / 100);
@@ -67,6 +71,7 @@ export async function getFreeBudget(month: string): Promise<FreeBudget> {
     income,
     opening,
     committed: round2(committed),
+    essentials: round2(essentials),
     save,
     buffer,
     configured: !!settings,

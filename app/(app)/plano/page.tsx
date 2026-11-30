@@ -34,10 +34,12 @@ export default async function Plano() {
     today,
     avgIncome: surplus.avgIncome,
     avgSurplus: surplus.avg,
-    essentials: free.committed,
+    essentials: free.essentials,
     liquid: Math.max(0, nw.accounts) + safeInv,
     debts: debts.map((d) => ({ name: d.name, balance: d.current_balance, rate: d.monthly_rate, payment: d.monthly_payment })),
     goals: goals.map((g) => ({ name: g.name, target: g.target_amount, saved: g.saved, date: g.target_date })),
+    yearlyIncome: surplus.yearlyIncome,
+    monthsOfData: surplus.months,
   });
   const total = plan.buckets.reduce((s, b) => s + b.amount, 0);
 
@@ -70,7 +72,11 @@ export default async function Plano() {
       ) : (
         <>
           <section className="grid gap-3 sm:grid-cols-3">
-            <Stat label="Dá para guardar por mês" value={brl(plan.capacity)} hint={`${plan.savingsRate.toLocaleString("pt-BR")}% da renda média`} />
+            <Stat
+              label="Dá para guardar por mês"
+              value={brl(plan.capacity)}
+              hint={`${plan.savingsRate.toLocaleString("pt-BR")}% da renda de um mês normal${surplus.yearlyIncome > 0 ? ", sem o 13º" : ""}`}
+            />
             <Stat
               label="Reserva de emergência"
               value={plan.reserveGap > 0 ? brl(plan.reserveGap) : "Completa"}
@@ -116,6 +122,16 @@ export default async function Plano() {
             )}
             {plan.buckets.some((b) => b.key === "investir") && <p className="mt-4 text-xs text-soft">{plan.investHint}</p>}
           </section>
+
+          {plan.extra && (
+            <section className="rounded-[20px] border border-line bg-surface p-5.5">
+              <h2 className="mb-1 text-base font-bold">13º e outras receitas do ano</h2>
+              <p className="mb-3 text-xs text-muted">
+                {brl(plan.extra.amount)} nos próximos 12 meses. Esse dinheiro não entra na conta do mês acima, para o plano não contar com ele todo mês.
+              </p>
+              <p className="rounded-xl bg-side px-4 py-3 text-sm text-soft">{plan.extra.use}</p>
+            </section>
+          )}
 
           {plan.debtOrder.length > 0 && (
             <section className="rounded-[20px] border border-line bg-surface p-5.5">

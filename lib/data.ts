@@ -246,15 +246,36 @@ export async function recordAndGetSnapshots(month: string, nw: NetWorth): Promis
   }));
 }
 
-/** Sobra média por mês (receitas − despesas), olhando de 3 meses atrás até o mês atual (meses futuros ainda têm despesas incompletas, então só entram se não houver nada mais). Ignora “Ajuste de saldo”, que não é renda nem gasto de verdade. */
-export async function getMonthlySurplus(today: string): Promise<{ avg: number; months: number; avgIncome: number }> {
+/**
+ * Sobra de um mês "normal": média de (receitas − despesas) dos últimos 3 meses até o atual.
+ * - Ignora "Ajuste de saldo" (não é renda nem gasto de verdade).
+ * - Tira da média o que é anual (13º, IPVA…), porque infla ou derruba um mês só.
+ *   As despesas anuais entram diluídas (÷12), para o plano já reservar a parte de cada mês.
+ * - Meses futuros só entram se não houver nada no passado (ainda têm despesas incompletas).
+ */
+export async function getMonthlySurplus(today: string): Promise<{
+  avg: number;
+  months: number;
+  avgIncome: number;
+  yearlyIncome: number;
+  yearlyExpense: number;
+}> {
   const { shiftMonth, monthBounds } = await import("@/lib/dates");
   const cur = today.slice(0, 7);
-  const from = monthBounds(shiftMonth(cur, -3)).start;
-  const all = (await getTransactionsBetween(from, monthBounds(shiftMonth(cur, 2)).end)).filter((t) => t.description !== "Ajuste de saldo");
+  const curStart = monthBounds(cur).start;
+  const yearEnd = monthBounds(shiftMonth(cur, 11)).end;
+  const all = (await getTransactionsBetween(monthBounds(shiftMonth(cur, -3)).start, yearEnd)).filter((t) => t.description !== "Ajuste de saldo");
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+
+  // anuais: o que cai nos próximos 12 meses (a partir do mês atual)
+  const yearly = all.filter((t) => t.repeat === "yearly" && t.date >= curStart && t.date <= yearEnd);
+  const yearlyIncome = r2(yearly.filter((t) => t.kind === "income").reduce((s, t) => s + t.amount, 0));
+  const yearlyExpense = r2(yearly.filter((t) => t.kind === "expense").reduce((s, t) => s + t.amount, 0));
+
+  const normal = all.filter((t) => t.repeat !== "yearly");
   const pastEnd = monthBounds(cur).end;
-  const past = all.filter((t) => t.date <= pastEnd);
-  const txs = past.length > 0 ? past : all;
+  const past = normal.filter((t) => t.date <= pastEnd);
+  const txs = past.length > 0 ? past : normal.filter((t) => t.date <= monthBounds(shiftMonth(cur, 2)).end);
   const byMonth = new Map<string, number>();
   const incByMonth = new Map<string, number>();
   for (const t of txs) {
@@ -263,11 +284,12 @@ export async function getMonthlySurplus(today: string): Promise<{ avg: number; m
     if (t.kind === "income") incByMonth.set(k, (incByMonth.get(k) ?? 0) + t.amount);
   }
   const vals = [...byMonth.values()];
-  if (vals.length === 0) return { avg: 0, months: 0, avgIncome: 0 };
-  const r2 = (n: number) => Math.round(n * 100) / 100;
+  if (vals.length === 0) return { avg: 0, months: 0, avgIncome: 0, yearlyIncome, yearlyExpense };
   return {
-    avg: r2(vals.reduce((a, b) => a + b, 0) / vals.length),
+    avg: r2(vals.reduce((a, b) => a + b, 0) / vals.length - yearlyExpense / 12),
     months: vals.length,
     avgIncome: r2([...incByMonth.values()].reduce((a, b) => a + b, 0) / vals.length),
+    yearlyIncome,
+    yearlyExpense,
   };
 }

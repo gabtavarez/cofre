@@ -49,3 +49,12 @@ test("renda variável e dependentes ampliam a reserva", () => {
   const p = buildPlan({ ...base, profile: { ...DEFAULT_PROFILE, stability: "variavel", dependents: true } });
   assert.equal(p.reserveMonths, 9);
 });
+
+test("13º fica fora da conta do mês e ganha um destino", () => {
+  const p = buildPlan({ ...base, liquid: 5000, yearlyIncome: 3500 });
+  assert.equal(p.capacity, 1000);
+  assert.ok(p.extra && p.extra.amount === 3500);
+  assert.ok(p.extra!.use.includes("completam a reserva"));
+  const semDivida = buildPlan({ ...base, liquid: 99999, yearlyIncome: 1000 });
+  assert.ok(semDivida.extra!.use.includes("invista"));
+});

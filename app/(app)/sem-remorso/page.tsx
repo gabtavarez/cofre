@@ -1,5 +1,6 @@
 import { FreeSettings } from "@/components/FreeSettings";
 import { PageHelp } from "@/components/PageHelp";
+import { SuggestSavings } from "@/components/SuggestSavings";
 import { MonthNav } from "@/components/MonthNav";
 import { daysInMonth, monthBounds, parseISO, resolveMonth, todayISO } from "@/lib/dates";
 import { round2 } from "@/lib/finance";
@@ -27,12 +28,25 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
   const pctUsed = budget > 0 ? Math.min(100, (spentFree / budget) * 100) : spentFree > 0 ? 100 : 0;
   const paceHigh = month === cur && spentFree > expectedByNow && !over;
 
-  const state = over ? "over" : paceHigh || (budget > 0 && left / budget < 0.2) ? "warn" : "ok";
+  // poupança alta demais: sugere um % que deixa ~30% do que sobra (depois de contas e colchão) como verba
+  const room = income - committed - buf;
+  const maxPct = income > 0 ? Math.floor((room / income) * 100) : 0;
+  const suggestedPct = Math.floor((maxPct * 0.7) / 5) * 5;
+  const suggestion =
+    budget === 0 && income > 0 && !over && maxPct > 0 && suggestedPct < savingsPct
+      ? { pct: suggestedPct, budget: round2(room - (income * suggestedPct) / 100) }
+      : null;
+
+  const state = over ? "over" : budget === 0 || paceHigh || (budget > 0 && left / budget < 0.2) ? "warn" : "ok";
   const headline =
     income === 0
       ? "Cadastre suas receitas do mês para eu calcular."
       : budget === 0 && !over
-        ? "Neste mês não sobra verba depois dos compromissos e da poupança."
+        ? suggestion
+          ? `Guardar ${savingsPct}% + colchão de ${bufferPct}% passa do que sobra depois das contas. Com ${suggestion.pct}% de poupança, você ainda guarda bem e tem uma verba no mês.`
+          : maxPct <= 0
+            ? "As contas do mês já consomem quase toda a renda: não sobra verba livre."
+            : "Neste mês não sobra verba depois dos compromissos e da poupança."
         : over
           ? `Você passou ${brl(Math.abs(left))} da verba. Isso sai do seu colchão ou da poupança.`
           : state === "warn"
@@ -83,6 +97,9 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
             </div>
           )}
         </div>
+        {suggestion && (
+          <SuggestSavings pct={suggestion.pct} budget={suggestion.budget} bufferPct={bufferPct} categoryIds={selected} />
+        )}
         <div className="h-2.5 overflow-hidden rounded-full bg-black/20">
           <div className="h-full rounded-full bg-black/45 transition-all duration-700" style={{ width: `${pctUsed}%` }} />
         </div>
@@ -149,6 +166,7 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
             : "Sugeri categorias e percentuais comuns (guardar 20%, colchão de 10%). Ajuste e salve para fixar."}
         </p>
         <FreeSettings
+          key={`${savingsPct}-${bufferPct}`}
           savings={savingsPct}
           buffer={bufferPct}
           categories={expenseCats.map((c) => ({ id: c.id, name: c.name }))}

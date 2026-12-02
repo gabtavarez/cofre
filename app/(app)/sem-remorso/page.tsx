@@ -13,7 +13,7 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
   const { start, days } = monthBounds(month);
 
   const fb = await getFreeBudget(month);
-  const { income, opening, committed, save, buffer: buf, budget, spentFree, left, configured, savingsPct, bufferPct, selected } = fb;
+  const { income, extraIncome, opening, committed, save, buffer: buf, budget, spentFree, left, configured, savingsPct, bufferPct, selected } = fb;
   const expenseCats = fb.expenseCategories;
   const topFree = fb.spentByCategory;
   const over = left < 0;
@@ -29,7 +29,7 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
 
   const state = over ? "over" : paceHigh || (budget > 0 && left / budget < 0.2) ? "warn" : "ok";
   const headline =
-    income + opening === 0
+    income === 0
       ? "Cadastre suas receitas do mês para eu calcular."
       : budget === 0 && !over
         ? "Neste mês não sobra verba depois dos compromissos e da poupança."
@@ -43,11 +43,11 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
 
   const parts = [
     { label: "Compromissos", hint: "contas já cadastradas", v: committed, color: "#38bdf8" },
-    { label: "Poupança", hint: `${savingsPct}% da receita`, v: save, color: "#b9a7ff" },
-    { label: "Colchão", hint: `${bufferPct}% da receita`, v: buf, color: "#ffc857" },
+    { label: "Poupança", hint: `${savingsPct}% da renda`, v: save, color: "#b9a7ff" },
+    { label: "Colchão", hint: `${bufferPct}% da renda`, v: buf, color: "#ffc857" },
     { label: "Verba livre", hint: "só sua", v: budget, color: "#c8f169" },
   ];
-  const total = Math.max(income + opening, committed + save + buf + budget, 1);
+  const total = Math.max(income, committed + save + buf + budget, 1);
 
   return (
     <>
@@ -62,7 +62,8 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
       <PageHelp>
         <p>Mostra quanto você pode gastar à vontade no mês, sem atrapalhar contas e poupança.</p>
         <ul>
-          <li>A conta é: <b>receitas do mês + saldo que sobrou</b>, menos as <b>contas do mês</b>, menos a <b>poupança</b> e o <b>colchão</b> (percentuais que você escolhe).</li>
+          <li>A conta é: <b>renda do mês</b>, menos as <b>contas do mês</b>, menos a <b>poupança</b> e o <b>colchão</b> (percentuais que você escolhe).</li>
+          <li>O dinheiro que você já tinha guardado e o 13º <b>não entram</b>: o teto é do mês, para não gastar a reserva sem perceber.</li>
           <li>O que sobra é a sua <b>verba livre</b>. Gastos nas categorias marcadas como “livres” saem dela.</li>
           <li>Comece com 10% a 20% de poupança e 5% de colchão e ajuste com o tempo.</li>
         </ul>
@@ -94,7 +95,15 @@ export default async function SemRemorso({ searchParams }: { searchParams: Promi
       <section className="rounded-[20px] border border-line bg-surface p-5.5">
         <h2 className="mb-1 text-base font-bold">Como chegamos nesse valor</h2>
         <p className="mb-4 text-xs text-muted">
-          Do que você tem (saldo anterior de {brl(opening)} + receitas de {brl(income)}), separamos o que já está comprometido, a poupança e um colchão. O que sobra é seu.
+          Da sua renda do mês ({brl(income)}), separamos as contas, a poupança e um colchão. O que sobra é seu para gastar sem culpa.
+          {(opening > 0 || extraIncome > 0) && (
+            <>
+              {" "}
+              Ficam de fora{opening > 0 ? ` os ${brl(opening)} que você já tinha` : ""}
+              {opening > 0 && extraIncome > 0 ? " e" : ""}
+              {extraIncome > 0 ? ` o 13º/receitas anuais de ${brl(extraIncome)}` : ""}: esse dinheiro é guardado, não verba do mês.
+            </>
+          )}
         </p>
         <div className="flex h-4 gap-0.5 overflow-hidden rounded-full bg-raised">
           {parts

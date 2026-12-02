@@ -7,8 +7,9 @@ export const DEFAULT_FREE =
   /lazer|restaurante|bar\b|jogo|game|roupa|compra|entreten|pessoal|streaming|viagem|hobby|cinema|presente|delivery|ifood|besteira|rol[eê]/i;
 
 export type FreeBudget = {
-  income: number;
-  opening: number; // saldo que já havia antes do mês
+  income: number; // receitas do mês, sem 13º/anuais e sem ajustes de saldo
+  extraIncome: number; // 13º e outras receitas anuais do mês (fora da verba)
+  opening: number; // saldo que já havia antes do mês (só informativo, não entra na verba)
   committed: number;
   essentials: number; // compromissos de um mês normal: sem "Ajuste de saldo" e sem contas anuais
   save: number;
@@ -27,7 +28,10 @@ export type FreeBudget = {
   freeCategories: { id: string; name: string }[];
 };
 
-/** Verba "sem remorso" do mês: (saldo anterior + renda) − compromissos − poupança − colchão, menos o já gasto em categorias pessoais. */
+/**
+ * Verba "sem remorso" do mês: renda do mês − compromissos − poupança − colchão, menos o já gasto em categorias pessoais.
+ * O dinheiro guardado de meses anteriores e o 13º não entram: o teto é do mês, não do patrimônio.
+ */
 export async function getFreeBudget(month: string): Promise<FreeBudget> {
   const { start, end } = monthBounds(month);
   const today = todayISO();
@@ -49,18 +53,22 @@ export async function getFreeBudget(month: string): Promise<FreeBudget> {
 
   const initial = accounts.reduce((a, c) => a + c.initial_balance, 0);
   const opening = Math.max(0, round2(rows.filter((r) => r.date < start).reduce((a, r) => a + signed(r), initial)));
-  const income = txs.filter((t) => t.kind === "income").reduce((s, t) => s + t.amount, 0);
-  const expenses = txs.filter((t) => t.kind === "expense");
+  const isAdj = (t: { description: string }) => t.description === "Ajuste de saldo";
+  const incomes = txs.filter((t) => t.kind === "income" && !isAdj(t));
+  const income = round2(incomes.filter((t) => t.repeat !== "yearly").reduce((s, t) => s + t.amount, 0));
+  const extraIncome = round2(incomes.filter((t) => t.repeat === "yearly").reduce((s, t) => s + t.amount, 0));
+  // ajuste de saldo corrige o passado (dinheiro que já não estava lá), não é conta deste mês
+  const expenses = txs.filter((t) => t.kind === "expense" && !isAdj(t));
   const committed = expenses.filter((t) => !t.category_id || !free.has(t.category_id)).reduce((s, t) => s + t.amount, 0);
   const essentials = expenses
     .filter((t) => (!t.category_id || !free.has(t.category_id)) && t.description !== "Ajuste de saldo" && t.repeat !== "yearly")
     .reduce((s, t) => s + t.amount, 0);
   const spentFree = expenses.filter((t) => t.category_id && free.has(t.category_id)).reduce((s, t) => s + t.amount, 0);
-  // Poupança e colchão = % só das receitas do mês; o saldo anterior entra como dinheiro disponível.
+  // Poupança e colchão = % da renda do mês (sem 13º).
   const save = round2((income * savingsPct) / 100);
   const buffer = round2((income * bufferPct) / 100);
   const reserved = round2(save + buffer);
-  const budget = Math.max(0, round2(income + opening - committed - reserved));
+  const budget = Math.max(0, round2(income - committed - reserved));
 
   const cur = today.slice(0, 7);
   const { y, m } = parseISO(start);
@@ -69,6 +77,7 @@ export async function getFreeBudget(month: string): Promise<FreeBudget> {
 
   return {
     income,
+    extraIncome,
     opening,
     committed: round2(committed),
     essentials: round2(essentials),

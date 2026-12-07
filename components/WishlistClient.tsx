@@ -23,12 +23,30 @@ const PRIO: Record<number, { label: string; cls: string }> = {
 };
 
 const dmy = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export type MonthMoney = { income: number; left: number; reserved: number; extraIncome: number };
+
+/** Quanto sobra do mês depois de gastar `spend`, e se isso ainda deixa a poupança + colchão inteiros. */
+function afterSpend(m: MonthMoney, spend: number) {
+  const after = r2(m.left - spend);
+  const tone = after < 0 ? "bad" : after < m.reserved ? "warn" : "ok";
+  const note =
+    after < 0
+      ? "passa do que entra no mês"
+      : after < m.reserved
+        ? `come ${brl(r2(m.reserved - after))} da poupança`
+        : "poupança intacta";
+  return { after, tone, note } as const;
+}
+const toneText = { ok: "text-income-text", warn: "text-warn-text", bad: "text-expense-text" } as const;
 
 export function WishlistClient({
   wishes,
   today,
   left,
   budget,
+  month,
   accounts,
   categories,
 }: {
@@ -36,6 +54,7 @@ export function WishlistClient({
   today: string;
   left: number;
   budget: number;
+  month: MonthMoney;
   accounts: { id: string; name: string }[];
   categories: { id: string; name: string }[];
 }) {
@@ -96,6 +115,28 @@ export function WishlistClient({
         </Link>
       </section>
 
+      {month.income > 0 && (
+        <section className="rounded-[20px] border border-line bg-surface p-4 sm:p-5.5">
+          <h2 className="text-base font-bold">Quanto sobra do mês</h2>
+          <p className="mb-3 text-xs text-muted">
+            Renda do mês menos tudo o que já sai nele (contas e gastos), antes de guardar
+            {month.extraIncome > 0 ? `. O 13º (${brl(month.extraIncome)}) fica de fora` : ""}. Sua poupança + colchão é de {brl(month.reserved)}.
+          </p>
+          <ul className="flex flex-col gap-2 text-sm">
+            <li className="flex items-center justify-between gap-3 rounded-xl bg-side px-4 py-2.5">
+              <span className="text-soft">Hoje, sem comprar nada</span>
+              <b className={`tabular-nums ${toneText[afterSpend(month, 0).tone]}`}>{brl(month.left)}</b>
+            </li>
+            {suggestion.length > 0 && (
+              <SpendLine label={`Comprando a sugestão (${brl(r2(suggestion.reduce((a, w) => a + w.price, 0)))})`} m={month} spend={suggestion.reduce((a, w) => a + w.price, 0)} />
+            )}
+            {active.length > 1 && (
+              <SpendLine label={`Comprando tudo da lista (${brl(r2(active.reduce((a, w) => a + w.price, 0)))})`} m={month} spend={active.reduce((a, w) => a + w.price, 0)} />
+            )}
+          </ul>
+        </section>
+      )}
+
       <section className="rounded-[20px] border border-line bg-surface p-5.5">
         <h2 className="mb-4 text-base font-bold">Novo desejo</h2>
         <ActionForm action={addWish} submitLabel="Adicionar">
@@ -138,6 +179,7 @@ export function WishlistClient({
               accounts={accounts}
               categories={categories}
               canBuyNow={!(w.waitUntil && w.waitUntil > today)}
+              month={month.income > 0 ? month : null}
             />
           );
         })}
@@ -169,6 +211,7 @@ function WishRow({
   accounts,
   categories,
   canBuyNow,
+  month,
 }: {
   w: Wish;
   status: { text: string; tone: "ok" | "wait" | "later" };
@@ -178,6 +221,7 @@ function WishRow({
   accounts: { id: string; name: string }[];
   categories: { id: string; name: string }[];
   canBuyNow: boolean;
+  month: MonthMoney | null;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -198,6 +242,14 @@ function WishRow({
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${PRIO[w.priority].cls}`}>{PRIO[w.priority].label}</span>
           </span>
           <span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}>{status.text}</span>
+          {month && (() => {
+            const a = afterSpend(month, w.price);
+            return (
+              <span className="text-xs text-muted">
+                Depois de comprar, sobram <b className={`tabular-nums ${toneText[a.tone]}`}>{brl(a.after)}</b> do mês · {a.note}
+              </span>
+            );
+          })()}
         </div>
         {w.url && (
           <a href={w.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-accent-soft hover:underline">
@@ -328,5 +380,18 @@ function WishRow({
       )}
       {error && <p className="bg-expense-bg px-5 py-2 text-xs font-semibold text-expense-text">{error}</p>}
     </div>
+  );
+}
+
+function SpendLine({ label, m, spend }: { label: string; m: MonthMoney; spend: number }) {
+  const a = afterSpend(m, spend);
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-xl bg-side px-4 py-2.5">
+      <span className="text-soft">{label}</span>
+      <span className="flex flex-col items-end">
+        <b className={`tabular-nums ${toneText[a.tone]}`}>sobram {brl(a.after)}</b>
+        <span className="text-[11px] text-muted">{a.note}</span>
+      </span>
+    </li>
   );
 }

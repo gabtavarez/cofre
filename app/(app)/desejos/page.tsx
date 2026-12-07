@@ -54,6 +54,13 @@ export default async function Desejos({ searchParams }: { searchParams: Promise<
         today={today}
         left={free.left}
         budget={free.budget}
+        month={{
+          income: free.income,
+          // sobra do mês = renda do mês − tudo o que sai no mês (contas + gastos pessoais), antes de guardar
+          left: Math.round((free.income - free.committed - free.spentFree) * 100) / 100,
+          reserved: free.reserved,
+          extraIncome: free.extraIncome,
+        }}
         accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
         categories={free.freeCategories}
       />

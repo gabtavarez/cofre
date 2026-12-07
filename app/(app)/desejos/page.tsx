@@ -2,7 +2,8 @@ import { MonthNav } from "@/components/MonthNav";
 import { PageHelp } from "@/components/PageHelp";
 import { WishNotes } from "@/components/WishNotes";
 import { WishlistClient, type Wish } from "@/components/WishlistClient";
-import { getBase } from "@/lib/data";
+import { getBalanceRows, getBase } from "@/lib/data";
+import { signed } from "@/lib/finance";
 import { monthBounds, resolveMonth, todayISO } from "@/lib/dates";
 import { getFreeBudget } from "@/lib/free";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +15,8 @@ export default async function Desejos({ searchParams }: { searchParams: Promise<
   // Em mês futuro, os desejos com "esperar até" dentro do mês já contam como liberados.
   const today = month > realToday.slice(0, 7) ? monthBounds(month).end : realToday;
   const supabase = await createClient();
-  const [free, { accounts }, { data }, { data: notes }] = await Promise.all([
+  const monthEnd = monthBounds(month).end;
+  const [free, { accounts }, { data }, { data: notes }, rows] = await Promise.all([
     getFreeBudget(month),
     getBase(),
     supabase
@@ -23,7 +25,11 @@ export default async function Desejos({ searchParams }: { searchParams: Promise<
       .order("created_at", { ascending: false })
       .limit(500),
     supabase.from("wishlist_notes").select("content").maybeSingle(),
+    getBalanceRows(monthEnd),
   ]);
+  // saldo previsto no fim do mês: tudo o que você já tem + o que ainda entra/sai até lá (inclui 13º)
+  const endBalance =
+    Math.round((accounts.reduce((a, c) => a + c.initial_balance, 0) + rows.reduce((a, r) => a + signed(r), 0)) * 100) / 100;
 
   const wishes: Wish[] = (data ?? []).map((w) => ({
     id: w.id,
@@ -60,6 +66,8 @@ export default async function Desejos({ searchParams }: { searchParams: Promise<
           left: Math.round((free.income - free.committed - free.spentFree) * 100) / 100,
           reserved: free.reserved,
           extraIncome: free.extraIncome,
+          total: endBalance,
+          committed: free.committed,
         }}
         accounts={accounts.map((a) => ({ id: a.id, name: a.name }))}
         categories={free.freeCategories}

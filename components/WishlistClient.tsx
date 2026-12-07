@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { ActionForm, Field, fieldCls } from "@/components/forms";
 import { addWish, buyWish, deleteWish, updateWish } from "@/lib/actions";
 import { brl, parseBRL } from "@/lib/format";
@@ -25,10 +25,21 @@ const PRIO: Record<number, { label: string; cls: string }> = {
 const dmy = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-export type MonthMoney = { income: number; left: number; reserved: number; extraIncome: number };
+export type MonthMoney = { income: number; left: number; reserved: number; extraIncome: number; total: number; committed: number };
+export type View = "mes" | "tudo";
 
-/** Quanto sobra do mês depois de gastar `spend`, e se isso ainda deixa a poupança + colchão inteiros. */
-function afterSpend(m: MonthMoney, spend: number) {
+/**
+ * Quanto sobra depois de gastar `spend`.
+ * - "mes": só a renda do mês (sem 13º e sem o que já tinha); avisa se come a poupança.
+ * - "tudo": saldo previsto no fim do mês, contando tudo o que você já tem.
+ */
+function afterSpend(m: MonthMoney, spend: number, view: View) {
+  if (view === "tudo") {
+    const after = r2(m.total - spend);
+    const tone = after < 0 ? "bad" : after < m.committed ? "warn" : "ok";
+    const note = after < 0 ? "fica no vermelho" : after < m.committed ? "menos que as contas de um mês" : "no fim do mês, com tudo o que você tem";
+    return { after, tone, note } as const;
+  }
   const after = r2(m.left - spend);
   const tone = after < 0 ? "bad" : after < m.reserved ? "warn" : "ok";
   const note =
@@ -59,6 +70,18 @@ export function WishlistClient({
   categories: { id: string; name: string }[];
 }) {
   const [buying, setBuying] = useState<string | null>(null);
+  const [view, setViewState] = useState<View>("mes");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("wishView") === "tudo") setViewState("tudo");
+    } catch {}
+  }, []);
+  const setView = (v: View) => {
+    setViewState(v);
+    try {
+      localStorage.setItem("wishView", v);
+    } catch {}
+  };
 
   const { active, bought, suggestion, suggestedIds, remaining } = useMemo(() => {
     const act = wishes.filter((w) => !w.boughtAt);
@@ -115,23 +138,45 @@ export function WishlistClient({
         </Link>
       </section>
 
-      {month.income > 0 && (
+      {(month.income > 0 || month.total !== 0) && (
         <section className="rounded-[20px] border border-line bg-surface p-4 sm:p-5.5">
-          <h2 className="text-base font-bold">Quanto sobra do mês</h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-bold">Quanto sobra</h2>
+            <div role="radiogroup" aria-label="Contar com" className="flex rounded-xl bg-side p-1 text-xs font-bold">
+              {(
+                [
+                  ["mes", "Só a renda do mês"],
+                  ["tudo", "Tudo o que tenho"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={view === v}
+                  onClick={() => setView(v)}
+                  className={`min-h-9 cursor-pointer rounded-lg px-3 ${view === v ? "bg-accent text-ink" : "text-muted hover:text-text"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="mb-3 text-xs text-muted">
-            Renda do mês menos tudo o que já sai nele (contas e gastos), antes de guardar
-            {month.extraIncome > 0 ? `. O 13º (${brl(month.extraIncome)}) fica de fora` : ""}. Sua poupança + colchão é de {brl(month.reserved)}.
+            {view === "mes"
+              ? `Renda do mês menos as contas e gastos dele, antes de guardar${month.extraIncome > 0 ? `. O 13º (${brl(month.extraIncome)}) fica de fora` : ""}. Poupança + colchão: ${brl(month.reserved)}.`
+              : "Saldo previsto no fim do mês: o que você já tem nas contas, mais o que ainda entra e menos o que ainda sai até lá (13º incluso)."}
           </p>
           <ul className="flex flex-col gap-2 text-sm">
             <li className="flex items-center justify-between gap-3 rounded-xl bg-side px-4 py-2.5">
-              <span className="text-soft">Hoje, sem comprar nada</span>
-              <b className={`tabular-nums ${toneText[afterSpend(month, 0).tone]}`}>{brl(month.left)}</b>
+              <span className="text-soft">Sem comprar nada</span>
+              <b className={`tabular-nums ${toneText[afterSpend(month, 0, view).tone]}`}>{brl(view === "mes" ? month.left : month.total)}</b>
             </li>
             {suggestion.length > 0 && (
-              <SpendLine label={`Comprando a sugestão (${brl(r2(suggestion.reduce((a, w) => a + w.price, 0)))})`} m={month} spend={suggestion.reduce((a, w) => a + w.price, 0)} />
+              <SpendLine view={view} label={`Comprando a sugestão (${brl(r2(suggestion.reduce((a, w) => a + w.price, 0)))})`} m={month} spend={suggestion.reduce((a, w) => a + w.price, 0)} />
             )}
             {active.length > 1 && (
-              <SpendLine label={`Comprando tudo da lista (${brl(r2(active.reduce((a, w) => a + w.price, 0)))})`} m={month} spend={active.reduce((a, w) => a + w.price, 0)} />
+              <SpendLine view={view} label={`Comprando tudo da lista (${brl(r2(active.reduce((a, w) => a + w.price, 0)))})`} m={month} spend={active.reduce((a, w) => a + w.price, 0)} />
             )}
           </ul>
         </section>
@@ -164,7 +209,10 @@ export function WishlistClient({
       </section>
 
       <section className="overflow-hidden rounded-[20px] border border-line bg-surface">
-        <h2 className="px-5 py-4 text-base font-bold">Quero comprar ({active.length})</h2>
+        <h2 className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-4 text-base font-bold">
+          <span>Quero comprar ({active.length})</span>
+          {active.length > 0 && <span className="text-sm font-semibold text-muted">Total da lista: <b className="text-text tabular-nums">{brl(r2(active.reduce((a, w) => a + w.price, 0)))}</b></span>}
+        </h2>
         {active.length === 0 && <p className="border-t border-line px-5 py-10 text-center text-sm text-muted">Nada na lista ainda.</p>}
         {active.map((w) => {
           const st = statusOf(w);
@@ -179,7 +227,8 @@ export function WishlistClient({
               accounts={accounts}
               categories={categories}
               canBuyNow={!(w.waitUntil && w.waitUntil > today)}
-              month={month.income > 0 ? month : null}
+              month={month.income > 0 || month.total !== 0 ? month : null}
+              view={view}
             />
           );
         })}
@@ -212,6 +261,7 @@ function WishRow({
   categories,
   canBuyNow,
   month,
+  view,
 }: {
   w: Wish;
   status: { text: string; tone: "ok" | "wait" | "later" };
@@ -222,6 +272,7 @@ function WishRow({
   categories: { id: string; name: string }[];
   canBuyNow: boolean;
   month: MonthMoney | null;
+  view: View;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -243,10 +294,11 @@ function WishRow({
           </span>
           <span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}>{status.text}</span>
           {month && (() => {
-            const a = afterSpend(month, w.price);
+            const a = afterSpend(month, w.price, view);
             return (
               <span className="text-xs text-muted">
-                Depois de comprar, sobram <b className={`tabular-nums ${toneText[a.tone]}`}>{brl(a.after)}</b> do mês · {a.note}
+                Depois de comprar, sobram <b className={`tabular-nums ${toneText[a.tone]}`}>{brl(a.after)}</b>
+                {view === "mes" ? " do mês" : " no total"} · {a.note}
               </span>
             );
           })()}
@@ -383,8 +435,8 @@ function WishRow({
   );
 }
 
-function SpendLine({ label, m, spend }: { label: string; m: MonthMoney; spend: number }) {
-  const a = afterSpend(m, spend);
+function SpendLine({ label, m, spend, view }: { label: string; m: MonthMoney; spend: number; view: View }) {
+  const a = afterSpend(m, spend, view);
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-xl bg-side px-4 py-2.5">
       <span className="text-soft">{label}</span>
